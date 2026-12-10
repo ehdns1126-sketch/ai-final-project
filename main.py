@@ -8,6 +8,7 @@
     이 코드는 어딘가 고장나 있습니다. 어디가 왜 고장났는지 찾는 것이
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
+import argparse
 import csv
 
 import config
@@ -91,8 +92,49 @@ def 분석하고_출력하기(남김, 설정):
         print("전체 평균: 분석할 행이 없습니다")
 
 
+def 기간평균(남김, 시작, 끝):
+    """시작과 끝 날짜 사이의 평균 수치를 돌려준다."""
+    기간값 = [값 for 날짜, 분류, 값 in 남김 if 시작 <= 날짜 <= 끝]
+    if not 기간값:
+        return None
+    return sum(기간값) / len(기간값)
+
+
+def 기간비교_출력하기(남김, 설정, 시작1, 끝1, 시작2, 끝2):
+    """두 기간의 평균과 차이를 출력한다."""
+    평균1 = 기간평균(남김, 시작1, 끝1)
+    평균2 = 기간평균(남김, 시작2, 끝2)
+    단위 = 설정["단위"]
+
+    print()
+    print("[기간별 평균]")
+    if 평균1 is None:
+        print("  %s ~ %s: 데이터가 없습니다" % (시작1, 끝1))
+    else:
+        print("  %s ~ %s: %.1f %s" % (시작1, 끝1, 평균1, 단위))
+
+    if 평균2 is None:
+        print("  %s ~ %s: 데이터가 없습니다" % (시작2, 끝2))
+    else:
+        print("  %s ~ %s: %.1f %s" % (시작2, 끝2, 평균2, 단위))
+
+    if 평균1 is not None and 평균2 is not None:
+        print("  평균 차이: %.1f %s" % (평균2 - 평균1, 단위))
+
+
+def 인수_읽기():
+    """기간 비교 옵션을 읽는다."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--start1")
+    parser.add_argument("--end1")
+    parser.add_argument("--start2")
+    parser.add_argument("--end2")
+    return parser.parse_args()
+
+
 def main():
     설정 = config.설정()
+    인수 = 인수_읽기()
     print("=== %s 분석 ===" % 설정["이름"])
 
     행들 = 읽기(설정["파일"])
@@ -104,7 +146,13 @@ def main():
         sum(버림.values()),
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
-    분석하고_출력하기(남김, 설정)
+    기간옵션 = (인수.start1, 인수.end1, 인수.start2, 인수.end2)
+    if all(기간옵션):
+        기간비교_출력하기(남김, 설정, *기간옵션)
+    elif any(기간옵션):
+        raise ValueError("기간 비교에는 시작일과 종료일 4개를 모두 입력해야 합니다")
+    else:
+        분석하고_출력하기(남김, 설정)
 
 
 if __name__ == "__main__":
